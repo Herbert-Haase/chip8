@@ -1,56 +1,70 @@
-#include <cstdint>
-#include <stdexcept>
+#include "chip8.hpp"
+#include <fstream>
+#include <stdint.h>
 
-// uint16_t pop();
-// void push(uint16_t value);
+// see memory
+const uint16_t START_ADDRESS = 0x200;
+const uint8_t FONTSET_START_ADDRESS = 0x50;
+// 5 bytes * 16 characters
+const uint8_t FONTSET_SIZE = 80;
 
-class Chip8 {
-public:
-  // sixteen 8-bit register, labeled V0 to VF
-  uint8_t registers[16]{};
-  // +---------------+= 0xFFF (4095) End of Chip-8 RAM
-  // |               |
-  // | 0x200 to 0xFFF|
-  // |     Chip-8    |
-  // | Program / Data|
-  // |     Space     |
-  // |               |
-  // +- - - - - - - -+= 0x600 (1536) Start of ETI 660 Chip-8 programs
-  // |               |
-  // |               |
-  // +---------------+= 0x200 (512) Start of most Chip-8 programs
-  // | 0x000 to 0x1FF|
-  // | Reserved for  += 0x050-0x0A0: (16 built in characters 0 to F)
-  // |  interpreter  |
-  // +---------------+= 0x000 (0) Start of Chip-8 RAM
-  uint8_t memory[4096]{};
-  // 16-bit index-register
-  uint16_t index = 0;
-  // 16-bit program counter, 0x200-0xFFF
-  uint16_t pc = 0;
-
-// 16-level stack
-#define STACK_SIZE 16
-  uint16_t stack[STACK_SIZE] = {0};
-  // 8-bit stack pointer
-  int8_t sp = 0;
-
-  uint16_t pop() {
-    if (sp < 0)
-      throw std::runtime_error("Stackunderflow");
-    return stack[sp--];
-  }
-  void push(uint16_t value) {
-    if (sp == STACK_SIZE - 1)
-      throw std::runtime_error("Stackoverflow");
-    stack[sp++] = value;
-  }
-
-  uint8_t delayTimer = 0;
-  //sdl
-  uint8_t soundTimer = 0;
-  uint8_t keypad[16] = {0};
-  // on is 0xFFFFFFFF and off is 0x00000000
-  uint32_t video[64*32] = {0};
-  uint16_t opcode = 0;
+const uint8_t fontset[FONTSET_SIZE] = {
+    0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
+    0x20, 0x60, 0x20, 0x20, 0x70, // 1
+    0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
+    0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
+    0x90, 0x90, 0xF0, 0x10, 0x10, // 4
+    0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
+    0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
+    0xF0, 0x10, 0x20, 0x40, 0x40, // 7
+    0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
+    0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
+    0xF0, 0x90, 0xF0, 0x90, 0x90, // A
+    0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
+    0xF0, 0x80, 0x80, 0x80, 0xF0, // C
+    0xE0, 0x90, 0x90, 0x90, 0xE0, // D
+    0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
+    0xF0, 0x80, 0xF0, 0x80, 0x80  // F
 };
+
+Chip8::Chip8() {
+  pc = START_ADDRESS;
+
+  // Load fonts into memory
+  for (std::size_t i = 0; i < FONTSET_SIZE; ++i) {
+    memory[FONTSET_START_ADDRESS + 1] = fontset[i];
+  }
+}
+
+void Chip8::LoadROM(char const *filename) {
+  // short version for fopen and fseek
+  std::ifstream file(filename, std::ios::binary | std::ios::ate);
+
+  if (file.is_open()) {
+    // ftell and malloc
+    std::streampos size = file.tellg();
+    char *buffer = new char[size];
+
+    // fseek, fread, and fclose
+    file.seekg(0, std::ios::beg);
+    file.read(buffer, size);
+    file.close();
+
+    for (std::size_t i = 0; i < size; ++i) {
+      memory[START_ADDRESS + i] = buffer[i];
+    }
+
+    delete[] buffer;
+  }
+}
+
+// CLS
+// Clear the display
+void Chip8::OP_00E0() { memset(video, 0, sizeof(video)); }
+
+// RET
+// Return from the subroutine
+void Chip8::OP_00EE() {
+  --sp;
+  pc = stack[sp];
+}
