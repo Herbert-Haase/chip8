@@ -17,7 +17,7 @@ A CHIP-8 interpreter written in C++. [CHIP-8](https://en.wikipedia.org/wiki/CHIP
 
 ```bash
 make
-./chip8 10 <delay> <rom>
+./chip8 <delay> <rom>
 ```
 
 `<delay>` is an integer controlling the cycle delay (clock speed). Lower values = faster execution.
@@ -25,7 +25,7 @@ make
 **Example:**
 
 ```bash
-./chip8 10 3 tetris.ch8
+./chip8 3 tetris.ch8
 ```
 
 ## ROMs
@@ -37,7 +37,7 @@ A collection of CHIP-8 games is available [here](https://github.com/dmatlack/chi
 Tested with [chip8-test-rom](https://github.com/corax89/chip8-test-rom/tree/master) — all opcodes pass.
 
 ```bash
-./chip8 10 1 test_opcode.ch8
+./chip8 1 test_opcode.ch8
 ```
 
-![Test Results](resources/opcodes_tested.png)
+<img src="resources/opcodes_tested.png" width="450"/>

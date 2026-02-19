@@ -3,8 +3,8 @@
 #include <cstdint>
 #include <fstream>
 #include <random>
-
 #include <iostream>
+
 
 uint8_t fontset[FONTSET_SIZE] = {
     0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
@@ -43,17 +43,21 @@ void Chip8::LoadROM(char const *filename) {
   std::ifstream file(filename, std::ios::binary | std::ios::ate);
 
   if (file.is_open()) {
-    std::streampos size = file.tellg();
-    char *buffer = new char[size];
-    file.seekg(0, std::ios::beg);
-    file.read(buffer, size);
-    file.close();
+    std::streamsize size = file.tellg();
+    constexpr unsigned int max_rom_size = MEMORY_SIZE - START_ADDRESS;
 
-    for (long i = 0; i < size; ++i) {
-      memory[START_ADDRESS + i] = buffer[i];
+    if (size > 0 && static_cast<unsigned int>(size) <= max_rom_size) {
+      file.seekg(0, std::ios::beg);
+
+      file.read(reinterpret_cast<char *>(&memory[START_ADDRESS]), size);
+    } else {
+      std::cerr << "Error: ROM size " << size << " exceeds available memory "
+                << max_rom_size << ".\n";
     }
 
-    delete[] buffer;
+    file.close();
+  } else {
+    std::cerr << "Error: Could not open ROM file: " << filename << "\n";
   }
 }
 
@@ -134,5 +138,3 @@ void Chip8::Cycle() {
     if (delayTimer > 0) --delayTimer;
     if (soundTimer > 0) --soundTimer;
 }
-
-
